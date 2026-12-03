@@ -67,3 +67,8 @@ Testing/
 .cache/
 
 .vscode
+# AoC session cookie
+.aoc-session
+
+*__pycache__*
+.submissions
