@@ -1,0 +1,33 @@
+# aoc2026
+
+Note: all the scripting utils (Makefile, fetch, submit etc) were claude coded. Solutions are my own
+
+## Setup
+
+Copy the `session` cookie from adventofcode.com (browser devtools, Application, Cookies) into `.aoc-session`, or set `AOC_SESSION` (gitignored)
+
+## Daily use
+
+```sh
+make today                # create dayN/ with main.cpp, qn.txt, inputs/test.in and inputs/main.in
+make test                 # build and run on the example
+make main                 # build and run on your input
+make submit ANS=12345     # submit; part 1 or 2 is picked automatically
+```
+
+After a correct part 1, `submit` fetches the part 2 text into `qn.txt`.
+
+## More
+
+| Command | What it does |
+|---|---|
+| `make fetch DAY=5` | Set up a specific day (`FORCE=1` overwrites inputs and `qn.txt`, never `main.cpp`) |
+| `make run IN=ex2` | Run on another input in `inputs/` (days with several examples get `ex1.in`, `ex2.in`, ...) |
+| `make submit` | Run on `main.in` and offer the last value printed (after `=`) for submitting |
+| `make submit ANS=123 PART=2` | Choose the part yourself |
+| `make format` | clang-format every source file |
+| `make clean-all` | Remove `build/` |
+
+Every command uses the latest `dayN` unless you give `DAY=N`.
+
+Answers AoC rejects are saved in `dayN/.submissions`, and the same one is never sent twice.
