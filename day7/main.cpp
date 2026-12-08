@@ -11,8 +11,8 @@ using Pos = const string&;
 class ShovelFinder {
   public:
     C getShovel() {
-        resolve("X");
-        return pos_["X"];
+        resolve("SHOVEL");
+        return pos_["SHOVEL"];
     }
 
     void addPos(Pos c, int x, int y) {
