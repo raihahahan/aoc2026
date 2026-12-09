@@ -15,10 +15,19 @@ class ShovelFinder {
         return pos_["SHOVEL"];
     }
 
+    C getX() {
+        resolve("X");
+        return pos_["X"];
+    };
+
     void addPos(Pos c, int x, int y) {
         pos_[c] = make_pair(x, y);
     }
 
+    /**
+    dst = (from.x + dx, from.y + dy)
+    from = (dst.x - dx, dst.y - dy)
+    */
     void addFrom(Pos dst, Pos from, int dx, int dy) {
         if (auto it = pos_.find(from); it == pos_.end()) {
             auto try_resolve = resolve(from);
@@ -32,12 +41,20 @@ class ShovelFinder {
                 return {cs[0].first + dx, cs[0].second + dy};
             };
             deps_[dst].emplace_back(vector<string>{from}, fun);
+
+            F funFrom = [dx, dy](const vector<C>& cs) -> C {
+                return {cs[0].first - dx, cs[0].second - dy};
+            };
+            deps_[from].emplace_back(vector<string>{dst}, funFrom);
         } else {
             int x = it->second.first, y = it->second.second;
             addPos(dst, x + dx, y + dy);
         }
     }
 
+    /**
+    dst = ((fromA.x + fromB.x)/2, (fromA.y + fromB.y)/2)
+    */
     void addBetween(Pos dst, Pos fromA, Pos fromB) {
         if (auto it1 = pos_.find(fromA), it2 = pos_.find(fromB);
             it1 == pos_.end() || it2 == pos_.end()) {
@@ -59,6 +76,17 @@ class ShovelFinder {
                 return midPt(c1, c2);
             };
             deps_[dst].emplace_back(vector<string>{fromA, fromB}, fun);
+
+            F funAB = [](const vector<C>& cs) {
+                C _dst = cs[0];
+                C _from = cs[1];
+
+                int x = 2 * _dst.first - _from.first;
+                int y = 2 * _dst.second - _from.second;
+                return make_pair(x, y);
+            };
+            deps_[fromA].emplace_back(vector<string>{dst, fromB}, funAB);
+            deps_[fromB].emplace_back(vector<string>{dst, fromA}, funAB);
         } else {
             C c1 = it1->second;
             C c2 = it2->second;
@@ -70,6 +98,7 @@ class ShovelFinder {
   private:
     unordered_map<string, C> pos_;
     unordered_map<string, vector<T>> deps_;
+    unordered_set<string> resolving_; // currently being resolved
 
     C midPt(const C& c1, const C& c2) {
         int x1 = c1.first, y1 = c1.second;
@@ -83,10 +112,16 @@ class ShovelFinder {
             return it->second;
         }
 
+        // currently being resolved
+        if (resolving_.contains(pos)) {
+            return nullopt;
+        }
+
         if (auto it = deps_.find(pos); it == deps_.end()) {
             // no dependencies yet
             return nullopt;
         } else {
+            resolving_.insert(pos);
             for (const auto& dep : it->second) {
                 vector<C> in_resolved;
                 bool valid = true;
@@ -94,6 +129,7 @@ class ShovelFinder {
                     auto other_resolved = resolve(other);
                     if (!other_resolved.has_value()) {
                         valid = false;
+                        break;
                     } else {
                         in_resolved.push_back(*other_resolved);
                     }
@@ -102,9 +138,11 @@ class ShovelFinder {
                     auto fun = dep.second;
                     auto res = fun(in_resolved);
                     pos_[pos] = res;
+                    resolving_.erase(pos);
                     return res;
                 }
             }
+            resolving_.erase(pos);
         }
 
         return nullopt;
@@ -183,7 +221,7 @@ int main() {
         cli.processLine(sf, line);
     }
 
-    auto [x, y] = sf.getShovel();
+    auto [x, y] = sf.getX();
     string res = to_string(x) + "," + to_string(y);
     cout << "res=" << res << endl;
 
