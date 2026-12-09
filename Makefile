@@ -30,8 +30,11 @@ INPUT := $(if $(IN),$(DAY_DIR)/inputs/$(IN).in)
 
 all: $(TARGET)
 
+# extra libraries for a day go in dayN/libs, e.g. "-lz3"
+LDLIBS += $(shell cat $(DAY_DIR)/libs 2>/dev/null)
+
 $(TARGET): $(SRC) | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $< -o $@ $(LDLIBS)
 
 $(BUILD_DIR):
 	mkdir -p $@
