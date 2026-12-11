@@ -2,12 +2,12 @@
 using namespace std;
 
 int main() {
-  ios::sync_with_stdio(false);
-  cin.tie(nullptr);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
 
-  vector<long long> a;
-  long long x;
-  while (cin >> x) {
-    a.push_back(x);
-  }
+    vector<long long> a;
+    long long x;
+    while (cin >> x) {
+        a.push_back(x);
+    }
 }
