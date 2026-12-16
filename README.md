@@ -9,7 +9,7 @@ Copy the `session` cookie from adventofcode.com (browser devtools, Application, 
 ## Daily use
 
 ```sh
-make today                # create dayN/ with main.cpp, qn.txt, inputs/test.in and inputs/main.in
+make today                # create day-XX/ with main.cpp, qn.txt, inputs/test.in and inputs/main.in
 make test                 # build and run on the example
 make main                 # build and run on your input
 make submit ANS=12345     # submit; part 1 or 2 is picked automatically
@@ -28,6 +28,6 @@ After a correct part 1, `submit` fetches the part 2 text into `qn.txt`.
 | `make format` | clang-format every source file |
 | `make clean-all` | Remove `build/` |
 
-Every command uses the latest `dayN` unless you give `DAY=N`.
+Every command uses the latest `day-XX` unless you give `DAY=N` (e.g. `DAY=3` or `DAY=03`).
 
-Answers AoC rejects are saved in `dayN/.submissions`, and the same one is never sent twice.
+Answers AoC rejects are saved in `day-XX/.submissions`, and the same one is never sent twice.

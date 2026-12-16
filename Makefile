@@ -2,22 +2,24 @@ CXX := g++
 CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -g
 
 # Usage:
-#   make run DAY=2 IN=main     -> builds day2/main.cpp, runs with day2/inputs/main.in
-#   make run IN=1              -> DAY defaults to the latest dayN folder
-#   make DAY=1                 -> just build
-#   make clean DAY=1           -> remove build/day1
+#   make run DAY=2 IN=main     -> builds day-02/main.cpp, runs with day-02/inputs/main.in
+#   make run IN=1              -> DAY defaults to the latest day-XX folder
+#   make DAY=1                 -> just build (DAY=1, DAY=01 and DAY=day-01 all work)
+#   make clean DAY=1           -> remove build/day-01
 #   make clean-all             -> remove the whole build/ folder
 #   make format                -> clang-format every source file in the repo
-#   make today                 -> scaffold today's dayN (main.cpp, qn.txt, inputs/{test,main}.in)
+#   make today                 -> scaffold today's day-XX (main.cpp, qn.txt, inputs/{test,main}.in)
 #   make fetch DAY=5           -> same, for a specific day (re-run after part 1 to get part 2 text)
 #   make test / make main      -> shorthand for make run IN=test / IN=main
 #   make submit ANS=12345      -> submit for the latest day (part worked out; PART=2 to force)
 #   make submit                -> runs main.in and offers the last value it prints
 
-LATEST_DAY := $(lastword $(sort $(patsubst day%,%,$(wildcard day[0-9] day[0-9][0-9]))))
+# folders are day-01, day-02, ...; two digits so they sort in order
+LATEST_DAY := $(lastword $(sort $(patsubst day-%,%,$(wildcard day-[0-9][0-9]))))
 DAY ?= $(LATEST_DAY)
-DAY_NUM := $(patsubst day%,%,$(DAY))
-DAY_DIR := day$(DAY_NUM)
+# DAY may be 1, 01 or day-01; awk reads "08" as decimal 8, not octal
+DAY_NUM := $(shell awk 'BEGIN { printf "%d", "$(patsubst day-%,%,$(DAY))" + 0 }')
+DAY_DIR := day-$(shell awk 'BEGIN { printf "%02d", $(DAY_NUM) }')
 
 SRC := $(DAY_DIR)/main.cpp
 BUILD_DIR := build
@@ -30,7 +32,7 @@ INPUT := $(if $(IN),$(DAY_DIR)/inputs/$(IN).in)
 
 all: $(TARGET)
 
-# extra libraries for a day go in dayN/libs, e.g. "-lz3"
+# extra libraries for a day go in day-XX/libs, e.g. "-lz3"
 LDLIBS += $(shell cat $(DAY_DIR)/libs 2>/dev/null)
 
 $(TARGET): $(SRC) | $(BUILD_DIR)

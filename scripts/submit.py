@@ -4,11 +4,11 @@
 Usage:
   scripts/submit.py 3 12345           # day 3; the part is worked out from the puzzle page
   scripts/submit.py 3 12345 --part 2
-  scripts/submit.py 3                 # runs build/day3 on inputs/main.in, offers its last value
+  scripts/submit.py 3                 # runs build/day-03 on inputs/main.in, offers its last value
 
 AoC has no official API: this posts the same form as the website, with the
 session cookie fetch.py uses. Answers AoC rejected are kept in
-dayN/.submissions so the same wrong answer is never sent twice.
+day-XX/.submissions so the same wrong answer is never sent twice.
 """
 
 import argparse
@@ -44,7 +44,7 @@ def next_part(page: str) -> int | None:
 
 
 def answer_from_program(day: int) -> str:
-    exe, inp = ROOT / "build" / f"day{day}", ROOT / f"day{day}" / "inputs" / "main.in"
+    exe, inp = ROOT / "build" / f"day-{day:02d}", ROOT / f"day-{day:02d}" / "inputs" / "main.in"
     subprocess.run(["make", "--no-print-directory", f"DAY={day}"], cwd=ROOT, check=True)
     out = subprocess.run([exe], stdin=inp.open(), capture_output=True, text=True, check=True).stdout
     lines = [l.strip() for l in out.splitlines() if l.strip()]
@@ -60,7 +60,7 @@ def answer_from_program(day: int) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Submit an AoC answer")
     ap.add_argument("day", type=int, nargs="?", help="day number (default: today)")
-    ap.add_argument("answer", nargs="?", help="default: the last value build/dayN prints")
+    ap.add_argument("answer", nargs="?", help="default: the last value build/day-XX prints")
     ap.add_argument("--part", type=int, choices=(1, 2), help="default: the next unsolved part")
     ap.add_argument("--year", type=int, default=YEAR or aoc_now().year)
     args = ap.parse_args()
@@ -80,7 +80,7 @@ def main() -> int:
             return 0
 
     answer = (args.answer or answer_from_program(day)).strip()
-    log = ROOT / f"day{day}" / ".submissions"
+    log = ROOT / f"day-{day:02d}" / ".submissions"
     tried = log.read_text().splitlines() if log.exists() else []
     for line in tried:
         p, a, verdict = line.split("\t", 2)

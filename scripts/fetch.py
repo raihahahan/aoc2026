@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scaffold an Advent of Code day: dayN/main.cpp, dayN/qn.txt, dayN/inputs/{test,main}.in
+"""Scaffold an Advent of Code day: day-XX/main.cpp, day-XX/qn.txt, day-XX/inputs/{test,main}.in
 
 Usage:
   scripts/fetch.py            # today's puzzle (AoC unlocks at midnight US Eastern)
@@ -98,7 +98,7 @@ def main() -> int:
         print(f"Bad day: {day}", file=sys.stderr)
         return 1
 
-    d = ROOT / f"day{day}"
+    d = ROOT / f"day-{day:02d}"
     (d / "inputs").mkdir(parents=True, exist_ok=True)
     print(f"Day {day} ({args.year}) -> {d.relative_to(ROOT)}/")
 
