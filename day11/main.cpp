@@ -23,17 +23,86 @@ struct Table {
 constexpr long long INIT = 2026;
 constexpr string ACC = "acc";
 
+// --- interval sets (part 2) --- //
+// a set of integers, stored as sorted, non-overlapping [lo, hi] ranges
+using Interval = pair<long long, long long>;
+using IntervalSet = vector<Interval>;
+constexpr long long NEG_INF = LLONG_MIN;
+constexpr long long POS_INF = LLONG_MAX;
+constexpr size_t MAX_INTERVALS = 5'000'000;
+
+// sort, then merge ranges that overlap or touch
+IntervalSet normalise(IntervalSet s) {
+    sort(s.begin(), s.end());
+    IntervalSet res;
+    for (auto [lo, hi] : s) {
+        if (!res.empty() && lo <= res.back().second + 1) {
+            res.back().second = max(res.back().second, hi);
+        } else {
+            res.push_back({lo, hi});
+        }
+    }
+    if (res.size() > MAX_INTERVALS) {
+        throw runtime_error("too many intervals");
+    }
+    return res;
+}
+
+// the part of s that lies inside r
+IntervalSet intersect(const IntervalSet& s, Interval r) {
+    IntervalSet res;
+    for (auto [lo, hi] : s) {
+        long long a = max(lo, r.first);
+        long long b = min(hi, r.second);
+        if (a <= b) {
+            res.push_back({a, b});
+        }
+    }
+    return res;
+}
+
+IntervalSet unite(IntervalSet a, const IntervalSet& b) {
+    a.insert(a.end(), b.begin(), b.end());
+    return normalise(std::move(a));
+}
+
+// every integer not in r (r always reaches -inf or +inf here)
+Interval complement(Interval r) {
+    if (r.first == NEG_INF) {
+        return {r.second + 1, POS_INF};
+    }
+    return {NEG_INF, r.first - 1};
+}
+
+// an expression of the form a * acc + b
+struct Affine {
+    long long a;
+    long long b;
+};
+
 // --- AST nodes --- //
 enum class Tok { Acc, Num, Assign, Plus, Minus, Lt, Gt, If };
 
 struct Expr {
     virtual long long eval(Table& table) = 0;
     virtual ~Expr() = default;
+
+    // expression as a*acc + b
+    virtual Affine affine() const {
+        throw runtime_error("not an arithmetic expression");
+    }
+    // values of acc for which this condition is true
+    virtual Interval trueRegion() const {
+        throw runtime_error("not a comparison");
+    }
 };
 
 struct Stmt {
     virtual void exec(Table& table) = 0;
     virtual ~Stmt() = default;
+
+    // every acc before this statement that ends up in `after`
+    virtual IntervalSet preimage(const IntervalSet& after) const = 0;
 };
 
 struct NumNode final : Expr {
@@ -41,6 +110,9 @@ struct NumNode final : Expr {
     long long eval(Table&) override {
         return val;
     };
+    Affine affine() const override {
+        return {0, val};
+    }
 
     long long val;
 };
@@ -49,6 +121,9 @@ struct VarNode final : Expr {
     VarNode(const string& name) : name{name} {};
     long long eval(Table& table) override {
         return table.dict[name];
+    }
+    Affine affine() const override {
+        return {1, 0};
     }
 
     string name;
@@ -74,6 +149,39 @@ struct BinOpNode final : Expr {
         }
     }
 
+    Affine affine() const override {
+        auto l = lhs->affine();
+        auto r = rhs->affine();
+        switch (op) {
+        case Op::Plus:
+            return {l.a + r.a, l.b + r.b};
+        case Op::Minus:
+            return {l.a - r.a, l.b - r.b};
+        default:
+            throw runtime_error("not an arithmetic expression");
+        }
+    }
+
+    Interval trueRegion() const override {
+        // lhs - rhs = a * acc + b, compared against 0
+        auto l = lhs->affine();
+        auto r = rhs->affine();
+        long long a = l.a - r.a;
+        long long b = l.b - r.b;
+        if (a == -1) { // -acc + b < 0  <=>  acc > b, and the reverse for >
+            a = 1;
+            b = -b;
+            return (op == Op::Lt) ? Interval{b + 1, POS_INF}
+                                  : Interval{NEG_INF, b - 1};
+        }
+        if (a != 1) {
+            throw runtime_error("condition must use acc once");
+        }
+        // acc + b < 0  <=>  acc < -b
+        return (op == Op::Lt) ? Interval{NEG_INF, -b - 1}
+                              : Interval{-b + 1, POS_INF};
+    }
+
     Op op;
     unique_ptr<Expr> lhs;
     unique_ptr<Expr> rhs;
@@ -82,6 +190,22 @@ struct BinOpNode final : Expr {
 struct AssgnNode final : Stmt {
     void exec(Table& table) override {
         table.dict[target_name] = expr->eval(table);
+    }
+
+    // after = a * before + b, so before = (after - b) / a with a = +-1
+    IntervalSet preimage(const IntervalSet& after) const override {
+        auto [a, b] = expr->affine();
+        IntervalSet res;
+        for (auto [lo, hi] : after) {
+            if (a == 1) {
+                res.push_back({lo - b, hi - b});
+            } else if (a == -1) {
+                res.push_back({b - hi, b - lo}); // flipping reverses order
+            } else {
+                throw runtime_error("assignment must use acc once");
+            }
+        }
+        return normalise(std::move(res));
     }
 
     string target_name;
@@ -93,6 +217,15 @@ struct IfNode final : Stmt {
         if (cond_expr->eval(table)) {
             statement->exec(table);
         }
+    }
+
+    // either the condition was false and acc was already in `after`,
+    // or it was true and the body moved acc into `after`
+    IntervalSet preimage(const IntervalSet& after) const override {
+        Interval yes = cond_expr->trueRegion();
+        Interval no = complement(yes);
+        return unite(intersect(after, no),
+                     intersect(statement->preimage(after), yes));
     }
     unique_ptr<Expr> cond_expr;
     unique_ptr<Stmt> statement;
@@ -111,6 +244,20 @@ struct ProgramNode {
         for (auto& s : stmts) {
             s->exec(op_table);
         }
+    }
+
+    // how many starting values of acc end at `target`
+    long long countInputs(long long target) const {
+        IntervalSet s = {{target, target}};
+        for (auto it = stmts.rbegin(); it != stmts.rend(); ++it) {
+            s = (*it)->preimage(s);
+        }
+
+        long long count = 0;
+        for (auto [lo, hi] : s) {
+            count += hi - lo + 1;
+        }
+        return count;
     }
 
     vector<unique_ptr<Stmt>> stmts;
@@ -184,6 +331,10 @@ class Parser {
         auto prog = parseProgram();
         prog.exec();
         return prog.getVar(ACC);
+    }
+
+    long long countInputs(long long target) {
+        return parseProgram().countInputs(target);
     }
 
   private:
@@ -320,8 +471,8 @@ int main() {
     }
 
     Parser p{l.getTokens()};
-    auto res = p.eval();
-    cout << "res=" << res << endl;
+    cout << "part1=" << p.eval() << endl;
+    cout << "res=" << p.countInputs(INIT) << endl;
 
     return 0;
 }

@@ -1,6 +1,6 @@
 # aoc2026
 
-Note: all the scripting utils (Makefile, fetch, submit etc) were claude coded. Solutions are my own
+Note: all the scripting utils (Makefile, fetch, submit etc) were claude coded. Solutions are my own. The following were AI assisted: d7p2, d8p2, d9p2, d10p2, d11p2
 
 ## Setup
 
