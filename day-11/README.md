@@ -1,4 +1,25 @@
+## Part 1
+
+Used this as an opportunity to write a recursive descent parser
+
+1. String statement => Lexer => stream of tokens
+2. Stream of tokens => Parser => AST
+3. AST => evaluate to get `acc`
+
+**Grammar**:
+```
+program    := stmt*
+stmt       := assign ('if' comparison)?
+assign     := 'acc' '=' expr
+comparison := expr (('<' | '>') expr)?
+expr       := term (('+' | '-') term)*
+term       := NUM | 'acc'
+```
+
+## Part 2
+
 Start at the bottom with `acc=2026`, move up one line at a time. At each line, identify the set of values `acc` could have had before this line, so that it has one of the allowed values after it. That "before" set is called the line's preimage. When you reach the top, the set you have is exactly the inputs that end at 2026. (note: this was AI assisted)
+
 ### 1. Lines without `if`
 - `acc = acc + -359` always runs. If `acc` is 2026 afterwards, it must have been `2026 + 359 = 2385` before. This is a shift (`acc + X`)
 - `acc = 4769 - acc` would work the same way: if it's `v` afterwards, it was `4769 − v` before. This is a flip (`X - acc`)
