@@ -10,9 +10,9 @@ Copy the `session` cookie from adventofcode.com (browser devtools, Application, 
 
 ```sh
 make today                # create day-XX/ with main.cpp, qn.txt, inputs/test.in and inputs/main.in
-make test                 # build and run on the example
-make main                 # build and run on your input
-make submit ANS=12345     # submit; part 1 or 2 is picked automatically
+make run IN=<test_file>   # build and run on the example
+make submit               # submit; the answser is picked automatically
+                          # need to cout << ans in int main()
 ```
 
 After a correct part 1, `submit` fetches the part 2 text into `qn.txt`.
